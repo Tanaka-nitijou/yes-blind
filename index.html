@@ -827,7 +827,7 @@ btn.onclick=function(){
  $('game').classList.remove('hidden');
  document.querySelector('.prog .muted').textContent='AUCTION';
  var actions=$('actions');
- function minBid(p){return Math.max(.2,Math.round(sal(p)*.4*10)/10)}
+ function minBid(p){return 0.1}
  function cpuMax(p){var need=36-rosters[1].length,pace=budget[1]/Math.max(1,need);var tgt={投手:18,捕手:4,内野手:8,外野手:6},cnt=rosters[1].filter(function(x){return group(x)===group(p)}).length;return Math.min(budget[1],sal(p)*(0.8+Math.random()*0.9)*(sal(p)>pace*2.2?.6:1)*(cnt<tgt[group(p)]?1.25:.8))}
  function card(p){
   var ab=Object.keys(p[6]).map(function(k){var v=p[6][k],norm=k==='球速'?Math.max(0,Math.min(100,(v-128)*2.6)):v;
