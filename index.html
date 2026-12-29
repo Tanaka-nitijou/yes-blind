@@ -311,11 +311,18 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()
 function makePool(){
  var byRank={S:[],A:[],B:[],C:[]};PLAYERS.forEach(function(p){byRank[p[4]].push(p)});
  Object.keys(byRank).forEach(function(k){shuffle(byRank[k])});
+ try{var recent=JSON.parse(localStorage.getItem('blind_recent')||'[]');
+ Object.keys(byRank).forEach(function(k){byRank[k].sort(function(a,b){return (recent.indexOf(a[0])>=0?1:0)-(recent.indexOf(b[0])>=0?1:0)})});}catch(e){}
  var counts={S:8+Math.floor(Math.random()*11),A:16+Math.floor(Math.random()*15)};
  counts.B=Math.max(10,72-counts.S-counts.A-(4+Math.floor(Math.random()*9)));
  counts.C=72-counts.S-counts.A-counts.B;
- var pool=[];['S','A','B','C'].forEach(function(k){pool=pool.concat(byRank[k].slice(0,counts[k]))});
- return shuffle(pool);
+ var pool=[],teamCount={};
+ ['S','A','B','C'].forEach(function(k){
+   var picked=0;
+   for(var i=0;i<byRank[k].length&&picked<counts[k];i++){var pl=byRank[k][i];teamCount[pl[1]]=(teamCount[pl[1]]||0)+1;pool.push(pl);picked++}
+   for(var j=0;j<byRank[k].length&&picked<counts[k];j++){if(pool.indexOf(byRank[k][j])<0){pool.push(byRank[k][j]);picked++}}
+ });
+ try{localStorage.setItem('blind_recent',JSON.stringify(pool.map(function(p){return p[0]})))}catch(e){} return shuffle(pool);
 }
 function newState(){return{gameId:Date.now()+'-'+Math.random().toString(36).slice(2,8),pool:makePool(),idx:0,budget:budgetVal,teams:[{roster:[],spent10:0},{roster:[],spent10:0}],log:[]}}
 function send(o){if(conn&&conn.open)conn.send(o)}
