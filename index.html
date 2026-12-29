@@ -820,7 +820,7 @@ btn.onclick=function(){
  var S=8+Math.floor(Math.random()*11),A=16+Math.floor(Math.random()*15),B=Math.max(10,72-S-A-(4+Math.floor(Math.random()*9))),C=72-S-A-B,pool=[];
  [['S',S],['A',A],['B',B],['C',C]].forEach(function(x){pool=pool.concat(by[x[0]].slice(0,x[1]))});
  pool.sort(function(){return Math.random()-.5});var __on=window.__aucOnline||null;if(__on){pool=__on.pool.map(function(n){return PLAYERS.find(function(x){return x[0]===n})}).filter(Boolean)}
- var idx=0,__b=parseFloat(localStorage.getItem('blind_budget'))||80,budget=[__b,__b],relisted={},rosters=[[],[]],high=0,leader=-1,sel=0.1,log=[];
+ var idx=0,__b=parseFloat(localStorage.getItem('blind_budget'))||80,budget=[__b,__b],relisted={},bidsLeft=[3,3],bidHist=[[],[]],rosters=[[],[]],high=0,leader=-1,sel=0.5,log=[];
  var wrap=$('game');while(wrap.parentNode&&wrap.parentNode!==document.body)wrap=wrap.parentNode;document.querySelectorAll('body>*').forEach(function(el){if(el!==wrap&&el.tagName!=='SCRIPT')el.style.display='none'});Array.prototype.forEach.call(wrap.children,function(el){if(el.id!=='game')el.style.display='none'});
  $('game').classList.remove('hidden');
  document.querySelector('.prog .muted').textContent='AUCTION';
@@ -852,18 +852,18 @@ btn.onclick=function(){
   $('tab-body').innerHTML=rosterHTML({roster:rosters[0]});
   card(p);$('status').textContent=msg||'';
   var bidAmt=Math.round((high+sel)*10)/10;
-  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+[0.1,0.5,1,2].map(function(d){return '<button data-sel="'+d+'" '+(high+d>budget[0]?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+(bidAmt>budget[0]?'disabled':'')+'>入札する<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small></button>';
+  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+(function(){var m=Math.max(.5,Math.round(high*.1*10)/10);return [m,m*2,m*4,m*10].map(function(x){return Math.round(x*10)/10})})().map(function(d){return '<button data-sel="'+d+'" '+(high+d>budget[0]?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+(bidAmt>budget[0]?'disabled':'')+'>入札する<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small></button>';
   actions.querySelectorAll('[data-sel]').forEach(function(b){b.onclick=function(){sel=parseFloat(b.dataset.sel);show(msg)}});
   $('pass').onclick=function(){if(__on){__on.conn.send({t:'pass'});award(leader===__on.my?leader:(leader<0?-1:leader))}else award(leader)};
-  $('take').onclick=function(){if(__on){high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
+  $('take').onclick=function(){if(window.__sealed){var p=pool[idx],cb=Math.round(cpuMax(p)*10)/10;bidHist[0].push(bidAmt);bidHist[1].push(cb);high=Math.max(bidAmt,cb);award(bidAmt>=cb?0:1);return}if(__on){high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
  }
- function bid(v){high=v;leader=0;var p=pool[idx],cm=cpuMax(p);
-  if(cm>high&&rosters[1].length<36){high=Math.min(Math.round((high+0.1)*10)/10,Math.round(cm*10)/10);leader=1;show('RIVALが上回りました')}
+ function bid(v){high=v;leader=0;bidsLeft[0]--;bidHist[0].push(v);var p=pool[idx],cm=cpuMax(p);
+  if(cm>high&&rosters[1].length<36&&bidsLeft[1]>0){high=Math.min(Math.round((high+[0.1,0.3,0.5,1][Math.floor(Math.random()*4)])*10)/10,Math.round(cm*10)/10);leader=1;bidsLeft[1]--;bidHist[1].push(high);show('RIVALが上回りました')}
   else award(0)}
  function award(w){var p=pool[idx],start=minBid(p);
-  if(w>=0&&rosters[w].length<36&&budget[w]>=high){rosters[w].push(p);budget[w]=Math.round((budget[w]-high)*10)/10;log.push(p[0]+' 開始'+start.toFixed(1)+'億→落札'+high.toFixed(1)+'億 '+(w===0?'YOU':'RIVAL'))}
+  var __second=bidHist[1-w]&&bidHist[1-w].length?Math.max.apply(null,bidHist[1-w]):start;var __pay=w>=0?Math.min(high,Math.round((__second+0.1)*10)/10):high;if(w>=0&&rosters[w].length<36&&budget[w]>=__pay){rosters[w].push(p);budget[w]=Math.round((budget[w]-__pay)*10)/10;high=__pay;log.push(p[0]+' 開始'+start.toFixed(1)+'億→落札'+high.toFixed(1)+'億 '+(w===0?'YOU':'RIVAL'))}
   var msg=w===0?'落札！ '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円':w===1?'RIVAL落札 '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円':'流札 '+p[0];
-  if(w<0&&!relisted[p[0]]){relisted[p[0]]=1;pool.push(p)}idx++;high=0;leader=-1;
+  if(w<0&&!relisted[p[0]]){relisted[p[0]]=1;pool.push(p)}idx++;high=0;leader=-1;bidsLeft=[3,3];bidHist=[[],[]];
   if(idx<72&&Math.random()<.7&&rosters[1].length<36){high=minBid(pool[idx]);leader=1}
   show(msg)}
  if(__on){__on.onBid=function(v){high=v;leader=1-__on.my;show('相手が入札しました')};__on.onPass=function(){award(leader)}}show('');
@@ -903,4 +903,6 @@ window.__aucOnline={pool:pool,my:0,conn:c};c.send({t:'start',pool:pool});documen
 c.on('close',function(){alert('相手との接続が切れました')});c.on('data',function(d){if(d.t==='start'){window.__aucOnline={pool:d.pool,my:1,conn:c};document.getElementById('auctionBtn').click()}
 else if(d.t==='bid'&&window.__aucOnline.onBid)window.__aucOnline.onBid(d.v);
 else if(d.t==='pass'&&window.__aucOnline.onPass)window.__aucOnline.onPass()})}
-}})();</script><style>#actions{position:sticky!important;bottom:0;z-index:60;background:#0b0e14;padding:10px}</style></body></html>
+}})();</script><style>#actions{position:sticky!important;bottom:0;z-index:60;background:#0b0e14;padding:10px}</style><script>(function(){var b=document.createElement('button');b.textContent='同時入札対戦';b.style.cssText='position:relative;z-index:50';
+var a=document.getElementById('auctionBtn');a.parentNode.insertBefore(b,a.nextSibling);
+b.onclick=function(){window.__sealed=true;document.getElementById('auctionBtn').click()}})();</script></body></html>
