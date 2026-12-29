@@ -375,6 +375,7 @@ function rosterHTML(t){
 }
 function render(){
  if(!state)return;
+ try{var cp=current();if(cp&&state.idx<72&&salary10(cp)>remain10(state.teams[0])&&salary10(cp)>remain10(state.teams[1])&&myChoice===null){state.idx++;setTimeout(render,10);return}}catch(e){}
  try{var pc={投手:0,捕手:0,内野手:0,外野手:0};state.teams[myIdx].roster.forEach(function(p){pc[group(p)]++});var el=document.getElementById('posCounts');if(el)el.textContent='投'+pc.投手+' 捕'+pc.捕手+' 内'+pc.内野手+' 外'+pc.外野手}catch(e){}
  var me=state.teams[myIdx],op=state.teams[1-myIdx];
  $('my-count').textContent=me.roster.length;$('op-count').textContent=op.roster.length;
@@ -422,6 +423,7 @@ function cpuChoice(p){
  if(t.roster.length>=36||salary10(p)>remain10(t))return false;
  var need=36-t.roster.length,lv=(document.getElementById('setCpu')||{}).value||'normal',score=p[5]-salary(p)*(lv==='hard'?10:lv==='easy'?30:18)+Math.random()*(lv==='hard'?25:lv==='easy'?140:70);
  if(need>=left-2)score+=120;
+ var pace=remain/Math.max(1,need);if(salary(p)>pace*2.2&&need>8)score-=160;if(salary(p)>pace*3.5)score-=200;
  return score>300;
 }
 function choose(take){
