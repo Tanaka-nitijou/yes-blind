@@ -611,6 +611,7 @@ function setMode(m){
 }
 function openMenu(id){
  openerId=id;
+ $('modes').style.display='';$('code-wrap').style.display='';var sc=$('sealedChk');if(sc)sc.parentNode.style.display='none';if(window.__origStart)$('start').onclick=window.__origStart;
  $('heading').textContent=$(id).textContent;
  $('guide').classList.toggle('hidden',id!=='how');
  $('config').classList.toggle('hidden',id==='how');
@@ -661,6 +662,7 @@ $('start').onclick=function(){
  }
  peer.on('error',function(e){if(session!==peer||!waiting)return;cancelWait();$('setup-msg').textContent=({'unavailable-id':'この番号は使用中です。別の番号を選んでください。','peer-unavailable':'部屋が見つかりません。番号を確認してください。'})[e.type]||'接続エラー: '+e.type});
 };
+window.__origStart=$('start').onclick;
 var lotteryDone={},seenMsg={};
 function setupConn(){
  conn.on('close',function(){$('status').textContent='通信が切断されました。';if(window.__showDisconnect)window.__showDisconnect()});
@@ -852,12 +854,12 @@ btn.onclick=function(){
   $('tab-body').innerHTML=rosterHTML({roster:rosters[0]});
   card(p);$('status').textContent=msg||'';
   var bidAmt=Math.round((high+sel)*10)/10;
-  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+(function(){var m=Math.max(.5,Math.round(high*.1*10)/10);return [m,m*2,m*4,m*10].map(function(x){return Math.round(x*10)/10})})().map(function(d){return '<button data-sel="'+d+'" '+(high+d>budget[0]?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+(bidAmt>budget[0]?'disabled':'')+'>入札する<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small></button>';
+  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+(function(){var m=Math.max(.5,Math.round(high*.1*10)/10);return [m,m*2,m*4,m*10].map(function(x){return Math.round(x*10)/10})})().map(function(d){return '<button data-sel="'+d+'" '+(high+d>budget[0]?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+((bidAmt>budget[0]||(!window.__sealed&&bidsLeft[0]<=0))?'disabled':'')+'>入札する（残り'+bidsLeft[0]+'回）<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small></button>';
   actions.querySelectorAll('[data-sel]').forEach(function(b){b.onclick=function(){sel=parseFloat(b.dataset.sel);show(msg)}});
   $('pass').onclick=function(){if(__on){__on.conn.send({t:'pass'});award(leader===__on.my?leader:(leader<0?-1:leader))}else award(leader)};
-  $('take').onclick=function(){if(window.__sealed&&__on){__on.conn.send({t:'sealed',v:bidAmt});window.__mySealed=bidAmt;show('入札しました。相手を待っています');return}if(window.__sealed){var p=pool[idx],cb=Math.round(cpuMax(p)*10)/10;bidHist[0].push(bidAmt);bidHist[1].push(cb);high=Math.max(bidAmt,cb);award(bidAmt>=cb?0:1);return}if(__on){high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
+  $('take').onclick=function(){if(window.__sealed&&__on){__on.conn.send({t:'sealed',v:bidAmt});window.__mySealed=bidAmt;show('入札しました。相手を待っています');return}if(window.__sealed){var p=pool[idx],cb=Math.round(cpuMax(p)*10)/10;bidHist[0].push(bidAmt);bidHist[1].push(cb);high=Math.max(bidAmt,cb);award(bidAmt>=cb?0:1);return}if(__on){if(bidsLeft[0]<=0){show('入札回数がありません');return}bidsLeft[0]--;bidHist[0].push(bidAmt);high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
  }
- function bid(v){high=v;leader=0;bidsLeft[0]--;bidHist[0].push(v);var p=pool[idx],cm=cpuMax(p);
+ function bid(v){if(bidsLeft[0]<=0){show('入札回数がありません');return}high=v;leader=0;bidsLeft[0]--;bidHist[0].push(v);var p=pool[idx],cm=cpuMax(p);
   if(cm>high&&rosters[1].length<36&&bidsLeft[1]>0){high=Math.min(Math.round((high+[0.1,0.3,0.5,1][Math.floor(Math.random()*4)])*10)/10,Math.round(cm*10)/10);leader=1;bidsLeft[1]--;bidHist[1].push(high);show('RIVALが上回りました')}
   else award(0)}
  function award(w){var p=pool[idx],start=minBid(p);
@@ -917,7 +919,7 @@ b.onclick=function(){
  var start=document.getElementById('start');start.textContent='開始';
  var mode='host';
  modes.querySelectorAll('.mode').forEach(function(m){m.onclick=function(){mode=m.dataset.m;modes.querySelectorAll('.mode').forEach(function(x){x.classList.toggle('sel',x===m)})}});
- if(!document.getElementById('sealedChk')){var l=document.createElement('label');l.innerHTML='<input type="checkbox" id="sealedChk"> 同時入札モード';cfg.insertBefore(l,start)}
+ var _sc=document.getElementById('sealedChk');if(!_sc){var l=document.createElement('label');l.innerHTML='<input type="checkbox" id="sealedChk"> 同時入札モード';cfg.insertBefore(l,start)}else{_sc.parentNode.style.display=''}
  start.onclick=function(){
   var sealed=document.getElementById('sealedChk').checked;window.__sealed=sealed;
   var code=document.getElementById('code').value.trim();
@@ -953,7 +955,7 @@ a.onclick=function(e){
  document.getElementById('modes').style.display='none';
  document.getElementById('code-wrap').style.display='none';
  var start=document.getElementById('start');start.textContent='開始';
- if(!document.getElementById('sealedChk')){var l=document.createElement('label');l.innerHTML='<input type="checkbox" id="sealedChk"> 同時入札モード';cfg.insertBefore(l,start)}
+ var _sc=document.getElementById('sealedChk');if(!_sc){var l=document.createElement('label');l.innerHTML='<input type="checkbox" id="sealedChk"> 同時入札モード';cfg.insertBefore(l,start)}else{_sc.parentNode.style.display=''}
  start.onclick=function(){window.__sealed=document.getElementById('sealedChk').checked;window.__aucOnline=null;shade.classList.add('hidden');window.__aucDirect=true;a.click()};
 };
 })();</script><style>#reveal{z-index:200!important}#actions{z-index:10!important}</style></body></html>
