@@ -498,7 +498,7 @@ function finishGame(){
  '<div class="panel" id="exportPanel"><h2>結果の保存</h2>'+
  '<button class="start" onclick="downloadCSV()">結果をCSVでダウンロード</button>'+
  '<button class="start" onclick="copyOrderText()">編成用テキスト（オーダー込）をコピー</button>'+
- '<button class="start" onclick="makeShareImage()">シェア画像を生成</button>'+
+ '<button class="start" onclick="makeShareImage()">シェア画像を生成</button><button class="start" onclick="window.__oppShare&&window.__oppShare()">相手チームのシェア画像</button>'+
  '<canvas id="radar" width="640" height="420" style="width:100%"></canvas><div id="shareImgWrap" style="margin-top:12px"></div></div>';setTimeout(function(){var ep=document.getElementById('exportPanel'),r=document.getElementById('result');if(ep&&r&&r.children[2])r.insertBefore(ep,r.children[2]);window.makeShareImage&&window.makeShareImage();
   try{var rc=document.getElementById('radar');if(rc){var rx=rc.getContext('2d');rx.clearRect(0,0,640,420);
 var axes=['投手','捕手','内野手','外野手','総合☆','S/A'];
@@ -524,8 +524,9 @@ window.copyOrderText=function(){
  if(navigator.clipboard)navigator.clipboard.writeText(txt);
  alert('コピーしました');
 }
-window.makeShareImage=function(){
- var t=state.teams[myIdx],ps=t.roster.slice().sort(function(a,b){return b[5]-a[5]});
+window.__oppShare=function(){window.makeShareImage(1-myIdx)};
+window.makeShareImage=function(teamIdx){
+ var t=state.teams[teamIdx===undefined?myIdx:teamIdx],ps=t.roster.slice().sort(function(a,b){return b[5]-a[5]});
  var bat=ps.filter(function(p){return group(p)!=='投手'}).slice(0,9);
  var pit=ps.filter(function(p){return group(p)==='投手'});
  var ranks={S:0,A:0,B:0,C:0};t.roster.forEach(function(p){ranks[p[4]]++});
@@ -535,7 +536,7 @@ window.makeShareImage=function(){
  x.fillStyle='#4da3ff';x.font='700 32px sans-serif';x.fillText('B L I N D  D R A F T',60,75);
  x.fillStyle='#fff';x.font='italic 900 96px "Arial Narrow",sans-serif';x.fillText('DRAFT',60,175);
  x.fillStyle='#4da3ff';x.fillText('RESULT',420,175);
- x.fillStyle='#fff';x.font='700 46px sans-serif';x.fillText('★ YOU',60,250);
+ x.fillStyle='#fff';x.font='700 46px sans-serif';x.fillText(teamIdx!==undefined&&teamIdx!==myIdx?'★ 相手':'★ YOU',60,250);
  x.fillStyle='#9fb3c8';x.font='28px sans-serif';x.textAlign='right';
  x.fillText('S '+ranks.S+'  A '+ranks.A+'  B '+ranks.B+'  C '+ranks.C,1020,225);
  x.fillText(t.roster.length+' PLAYERS',1020,262);x.textAlign='left';
@@ -661,7 +662,7 @@ $('start').onclick=function(){
 };
 var lotteryDone={},seenMsg={};
 function setupConn(){
- conn.on('close',function(){$('status').textContent='通信が切断されました。タイトルに戻ってください。'});
+ conn.on('close',function(){$('status').textContent='通信が切断されました。';if(window.__showDisconnect)window.__showDisconnect()});
  conn.on('error',function(){$('status').textContent='通信エラーが発生しました。'});
  conn.on('data',function(o){
   if(o.type==='rematchWant'){rematchWant[1-myIdx]=1;if(rematchWant[0]&&rematchWant[1]&&isHost)startOnlineRematch();return}
@@ -737,6 +738,7 @@ var fonts=document.createElement('link');fonts.rel='stylesheet';fonts.href='http
  <div style="background:#12151c;border:1px solid #282d38;border-radius:16px;padding:20px;width:min(88vw,360px);color:#fff">
   <h2 style="margin:0 0 14px">設定</h2>
   <label style="display:block;margin:12px 0">予算 <span id="setBudgetVal">80</span>億円<br><input id="setBudget" type="range" min="60" max="120" step="5" value="80" style="width:100%"></label>
+  <label style="display:block;margin:12px 0">BGM音量<br><input id="setVol" type="range" min="0" max="100" value="70" style="width:100%"></label>
   <label style="display:block;margin:12px 0">CPUの強さ<br><select id="setCpu" style="width:100%;padding:10px;border-radius:10px"><option value="easy">弱い</option><option value="normal" selected>普通</option><option value="hard">強い</option></select></label>
   <label style="display:block;margin:12px 0"><input id="setStats" type="checkbox"> 全盛期成績を表示</label>
   <label style="display:block;margin:12px 0"><input id="setSE" type="checkbox" checked> 効果音</label>
@@ -771,6 +773,23 @@ setInterval(function(){
  window.addEventListener('load',tryPlay);
  document.addEventListener('pointerdown',tryPlay,{once:false});
  document.addEventListener('touchstart',tryPlay,{once:false});
+})();
+</script>
+
+<script>
+(function(){
+ var v=document.getElementById('setVol');
+ function apply(){var a=document.getElementById('bgm-audio');if(a&&v)a.volume=v.value/100}
+ if(v){v.addEventListener('input',function(){apply();try{localStorage.setItem('blind_vol',v.value)}catch(e){}});
+  try{var sv=localStorage.getItem('blind_vol');if(sv)v.value=sv}catch(e){} apply();}
+ // disconnect modal
+ window.__showDisconnect=function(){
+   if(document.getElementById('dcModal'))return;
+   var d=document.createElement('div');d.id='dcModal';
+   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center';
+   d.innerHTML='<div style="background:#121826;color:#fff;border-radius:16px;padding:28px;max-width:320px;text-align:center"><p style="font-weight:700;font-size:1.1rem">相手との接続が切れました</p><button onclick="location.reload()" style="margin-top:16px;padding:12px 28px;border:0;border-radius:12px;background:#3478F6;color:#fff;font-weight:700">タイトルに戻る</button></div>';
+   document.body.appendChild(d);
+ };
 })();
 </script>
 </body></html>
