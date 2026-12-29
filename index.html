@@ -770,4 +770,13 @@ setInterval(function(){
  el.style.display='block';
 },800);
 </script>
+
+<script>
+(function(){
+ function tryPlay(){var a=document.getElementById('bgm-audio');if(a&&a.paused){a.play().catch(function(){})}}
+ window.addEventListener('load',tryPlay);
+ document.addEventListener('pointerdown',tryPlay,{once:false});
+ document.addEventListener('touchstart',tryPlay,{once:false});
+})();
+</script>
 </body></html>
