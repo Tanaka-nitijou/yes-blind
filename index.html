@@ -905,7 +905,7 @@ else if(d.t==='bid'&&window.__aucOnline.onBid)window.__aucOnline.onBid(d.v);
 else if(d.t==='pass'&&window.__aucOnline.onPass)window.__aucOnline.onPass()})}
 }})();</script><style>#actions{position:sticky!important;bottom:0;z-index:60;background:#0b0e14;padding:10px}</style><script>(function(){var b=document.createElement('button');b.textContent='同時入札対戦';b.style.cssText='position:relative;z-index:50';
 var a=document.getElementById('auctionBtn');a.parentNode.insertBefore(b,a.nextSibling);
-b.onclick=function(){window.__sealed=true;document.getElementById('auctionBtn').click()}})();</script><script>(function(){
+b.onclick=function(){window.__sealed=true;window.__aucDirect=true;document.getElementById('auctionBtn').click()}})();</script><script>(function(){
 var btns=[].slice.call(document.querySelectorAll('button')).filter(function(b){return b.textContent==='オークションオンライン'});
 if(!btns.length)return;var b=btns[0];
 b.onclick=function(){
@@ -932,13 +932,28 @@ b.onclick=function(){
     var S=8+Math.floor(Math.random()*11),A=16+Math.floor(Math.random()*15),B=Math.max(10,72-S-A-(4+Math.floor(Math.random()*9))),C=72-S-A-B;
     var pool=[].concat(by.S.slice(0,S),by.A.slice(0,A),by.B.slice(0,B),by.C.slice(0,C)).sort(function(){return Math.random()-.5});
     window.__aucOnline={pool:pool,my:0,conn:c,sealed:sealed};c.send({t:'start',pool:pool,sealed:sealed});
-    shade.classList.add('hidden');document.getElementById('auctionBtn').click()}});
+    shade.classList.add('hidden');window.__aucDirect=true;document.getElementById('auctionBtn').click()}});
    c.on('close',function(){alert('相手との接続が切れました')});
    c.on('data',function(d){
-    if(d.t==='start'){window.__sealed=d.sealed;window.__aucOnline={pool:d.pool,my:1,conn:c,sealed:d.sealed};shade.classList.add('hidden');document.getElementById('auctionBtn').click()}
+    if(d.t==='start'){window.__sealed=d.sealed;window.__aucOnline={pool:d.pool,my:1,conn:c,sealed:d.sealed};shade.classList.add('hidden');window.__aucDirect=true;document.getElementById('auctionBtn').click()}
     else if(d.t==='bid'&&window.__aucOnline.onBid)window.__aucOnline.onBid(d.v);
     else if(d.t==='pass'&&window.__aucOnline.onPass)window.__aucOnline.onPass();
     else if(d.t==='sealed'&&window.__aucOnline.onSealed)window.__aucOnline.onSealed(d.v)})}
  };
+};
+})();</script><script>(function(){
+var a=document.getElementById('auctionBtn');if(!a)return;
+var orig=a.onclick;
+a.onclick=function(e){
+ if(window.__aucDirect){window.__aucDirect=false;return orig.call(a,e)}
+ var shade=document.getElementById('shade');shade.classList.remove('hidden');
+ document.getElementById('heading').textContent='オークション対戦';
+ document.getElementById('guide').classList.add('hidden');
+ var cfg=document.getElementById('config');cfg.classList.remove('hidden');
+ document.getElementById('modes').style.display='none';
+ document.getElementById('code-wrap').style.display='none';
+ var start=document.getElementById('start');start.textContent='開始';
+ if(!document.getElementById('sealedChk')){var l=document.createElement('label');l.innerHTML='<input type="checkbox" id="sealedChk"> 同時入札モード';cfg.insertBefore(l,start)}
+ start.onclick=function(){window.__sealed=document.getElementById('sealedChk').checked;window.__aucOnline=null;shade.classList.add('hidden');window.__aucDirect=true;a.click()};
 };
 })();</script></body></html>
