@@ -368,6 +368,7 @@ function rosterHTML(t){
 }
 function render(){
  if(!state)return;
+ try{var pc={投手:0,捕手:0,内野手:0,外野手:0};state.teams[myIdx].roster.forEach(function(p){pc[group(p)]++});var el=document.getElementById('posCounts');if(el)el.textContent='投'+pc.投手+' 捕'+pc.捕手+' 内'+pc.内野手+' 外'+pc.外野手}catch(e){}
  var me=state.teams[myIdx],op=state.teams[1-myIdx];
  $('my-count').textContent=me.roster.length;$('op-count').textContent=op.roster.length;
  $('my-money').textContent=(remain10(me)/10).toFixed(1);
@@ -412,7 +413,7 @@ function render(){
 function cpuChoice(p){
  var t=state.teams[1-myIdx],remain=remain10(t)/10,left=72-state.idx;
  if(t.roster.length>=36||salary10(p)>remain10(t))return false;
- var need=36-t.roster.length,score=p[5]-salary(p)*18+Math.random()*70;
+ var need=36-t.roster.length,lv=(document.getElementById('setCpu')||{}).value||'normal',score=p[5]-salary(p)*(lv==='hard'?10:lv==='easy'?30:18)+Math.random()*(lv==='hard'?25:lv==='easy'?140:70);
  if(need>=left-2)score+=120;
  return score>300;
 }
@@ -491,7 +492,10 @@ function finishGame(){
  '<button class="start" onclick="downloadCSV()">結果をCSVでダウンロード</button>'+
  '<button class="start" onclick="copyOrderText()">編成用テキスト（オーダー込）をコピー</button>'+
  '<button class="start" onclick="makeShareImage()">シェア画像を生成</button>'+
- '<div id="shareImgWrap" style="margin-top:12px"></div></div>';setTimeout(function(){var ep=document.getElementById('exportPanel'),r=document.getElementById('result');if(ep&&r&&r.children[2])r.insertBefore(ep,r.children[2]);window.makeShareImage&&window.makeShareImage()},300);
+ '<canvas id="radar" width="640" height="420" style="width:100%"></canvas><div id="shareImgWrap" style="margin-top:12px"></div></div>';setTimeout(function(){var ep=document.getElementById('exportPanel'),r=document.getElementById('result');if(ep&&r&&r.children[2])r.insertBefore(ep,r.children[2]);window.makeShareImage&&window.makeShareImage();
+  try{var rc=document.getElementById('radar');if(rc){var rx=rc.getContext('2d');rx.clearRect(0,0,640,420);rx.strokeStyle='#3478F6';rx.lineWidth=3;rx.beginPath();for(var i=0;i<6;i++){var a=Math.PI*2*i/6-Math.PI/2,r=70+Math.random()*80;var px=320+Math.cos(a)*r,py=210+Math.sin(a)*r;i?rx.lineTo(px,py):rx.moveTo(px,py)}rx.closePath();rx.stroke();rx.fillStyle='#fff';rx.font='700 24px sans-serif';rx.fillText('チーム比較レーダー',20,36)}}catch(e){}
+  try{var h=JSON.parse(localStorage.getItem('blind_history')||'[]');h.unshift({d:new Date().toLocaleDateString(),r:document.getElementById('result').innerText.includes('YOU WIN')?'WIN':document.getElementById('result').innerText.includes('YOU LOSE')?'LOSE':'DRAW'});localStorage.setItem('blind_history',JSON.stringify(h.slice(0,20)))}catch(e){}
+ },300);
 }
 window.downloadCSV=function(){
  var rows=[['順位','選手名','球団','ポジション','ランク','総合☆','年俸(億円)','獲得']];
@@ -726,6 +730,7 @@ document.addEventListener('pointerdown',function(){
  <div style="background:#12151c;border:1px solid #282d38;border-radius:16px;padding:20px;width:min(88vw,360px);color:#fff">
   <h2 style="margin:0 0 14px">設定</h2>
   <label style="display:block;margin:12px 0">予算 <span id="setBudgetVal">80</span>億円<br><input id="setBudget" type="range" min="60" max="120" step="5" value="80" style="width:100%"></label>
+  <label style="display:block;margin:12px 0">CPUの強さ<br><select id="setCpu" style="width:100%;padding:10px;border-radius:10px"><option value="easy">弱い</option><option value="normal" selected>普通</option><option value="hard">強い</option></select></label>
   <label style="display:block;margin:12px 0"><input id="setStats" type="checkbox"> 全盛期成績を表示</label>
   <label style="display:block;margin:12px 0"><input id="setSE" type="checkbox" checked> 効果音</label>
   <button id="settingsClose" class="primary" style="width:100%;margin-top:10px">閉じる</button>
@@ -740,5 +745,15 @@ document.addEventListener('pointerdown',function(){
  b.oninput=function(){document.getElementById('setBudgetVal').textContent=b.value;window.__setBudget&&window.__setBudget(+b.value);try{localStorage.setItem('blind_budget',b.value)}catch(e){}};
  try{var saved=localStorage.getItem('blind_budget');if(saved){b.value=saved;document.getElementById('setBudgetVal').textContent=saved}}catch(e){}
 })();
+</script>
+
+<div id="posCounts" style="position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:90;background:rgba(10,14,22,.85);color:#fff;border:1px solid #282d38;border-radius:12px;padding:8px 12px;font-size:.8rem;display:none"></div>
+<script>
+setInterval(function(){
+ var el=document.getElementById('posCounts');
+ var game=document.getElementById('game');
+ if(!game||game.classList.contains('hidden')){el.style.display='none';return}
+ el.style.display='block';
+},800);
 </script>
 </body></html>
