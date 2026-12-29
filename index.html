@@ -319,10 +319,10 @@ function makePool(){
  var pool=[],teamCount={};
  ['S','A','B','C'].forEach(function(k){
    var picked=0;
-   for(var i=0;i<byRank[k].length&&picked<counts[k];i++){var pl=byRank[k][i];teamCount[pl[1]]=(teamCount[pl[1]]||0)+1;pool.push(pl);picked++}
+   for(var i=0;i<byRank[k].length&&picked<counts[k];i++){var pl=byRank[k][i];try{if(JSON.parse(localStorage.getItem('blind_recent')||'[]').indexOf(pl[0])>=0)continue}catch(e){}teamCount[pl[1]]=(teamCount[pl[1]]||0)+1;pool.push(pl);picked++}
    for(var j=0;j<byRank[k].length&&picked<counts[k];j++){if(pool.indexOf(byRank[k][j])<0){pool.push(byRank[k][j]);picked++}}
  });
- try{localStorage.setItem('blind_recent',JSON.stringify(pool.map(function(p){return p[0]})))}catch(e){} return shuffle(pool);
+ try{var prev=[];try{prev=JSON.parse(localStorage.getItem('blind_recent')||'[]')}catch(e){}localStorage.setItem('blind_recent',JSON.stringify(pool.map(function(p){return p[0]}).concat(prev).slice(0,216)))}catch(e){} return shuffle(pool);
 }
 function newState(){return{gameId:Date.now()+'-'+Math.random().toString(36).slice(2,8),pool:makePool(),idx:0,budget:budgetVal,teams:[{roster:[],spent10:0},{roster:[],spent10:0}],log:[]}}
 function send(o){if(conn&&conn.open)conn.send(o)}
@@ -375,7 +375,7 @@ function rosterHTML(t){
 }
 function render(){
  if(!state)return;
- try{var cp=current();if(cp&&state.idx<72&&salary10(cp)>remain10(state.teams[0])&&salary10(cp)>remain10(state.teams[1])&&myChoice===null){state.idx++;setTimeout(render,10);return}}catch(e){}
+ try{var cp=current();if(cp&&state.idx<72&&salary10(cp)>remain10(state.teams[0])&&salary10(cp)>remain10(state.teams[1])&&myChoice===null){state.idx++;if(state.idx>=72){finishGame();return}setTimeout(render,10);return}}catch(e){}
  try{var pc={投手:0,捕手:0,内野手:0,外野手:0};state.teams[myIdx].roster.forEach(function(p){pc[group(p)]++});var el=document.getElementById('posCounts');if(el)el.textContent='投'+pc.投手+' 捕'+pc.捕手+' 内'+pc.内野手+' 外'+pc.外野手}catch(e){}
  var me=state.teams[myIdx],op=state.teams[1-myIdx];
  $('my-count').textContent=me.roster.length;$('op-count').textContent=op.roster.length;
