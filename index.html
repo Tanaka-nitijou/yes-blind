@@ -500,7 +500,14 @@ function finishGame(){
  '<button class="start" onclick="copyOrderText()">編成用テキスト（オーダー込）をコピー</button>'+
  '<button class="start" onclick="makeShareImage()">シェア画像を生成</button>'+
  '<canvas id="radar" width="640" height="420" style="width:100%"></canvas><div id="shareImgWrap" style="margin-top:12px"></div></div>';setTimeout(function(){var ep=document.getElementById('exportPanel'),r=document.getElementById('result');if(ep&&r&&r.children[2])r.insertBefore(ep,r.children[2]);window.makeShareImage&&window.makeShareImage();
-  try{var rc=document.getElementById('radar');if(rc){var rx=rc.getContext('2d');rx.clearRect(0,0,640,420);rx.strokeStyle='#3478F6';rx.lineWidth=3;rx.beginPath();for(var i=0;i<6;i++){var a=Math.PI*2*i/6-Math.PI/2,r=70+Math.random()*80;var px=320+Math.cos(a)*r,py=210+Math.sin(a)*r;i?rx.lineTo(px,py):rx.moveTo(px,py)}rx.closePath();rx.stroke();rx.fillStyle='#fff';rx.font='700 24px sans-serif';rx.fillText('チーム比較レーダー',20,36)}}catch(e){}
+  try{var rc=document.getElementById('radar');if(rc){var rx=rc.getContext('2d');rx.clearRect(0,0,640,420);
+var axes=['投手','捕手','内野手','外野手','総合☆','S/A'];
+function vals(t){var c={投手:0,捕手:0,内野手:0,外野手:0};t.roster.forEach(function(p){c[group(p)]++});var star=t.roster.reduce(function(a,p){return a+p[5]},0);var sa=t.roster.filter(function(p){return p[4]==='S'||p[4]==='A'}).length;return [c.投手/18,c.捕手/5,c.内野手/14,c.外野手/10,star/12000,sa/20]}
+rx.font='700 22px sans-serif';
+axes.forEach(function(a,i){var ang=Math.PI*2*i/6-Math.PI/2;rx.fillStyle='#cfe4ff';rx.textAlign='center';rx.fillText(a,320+Math.cos(ang)*185,215+Math.sin(ang)*165)});
+[myIdx,1-myIdx].forEach(function(ti,k){var v=vals(state.teams[ti]);rx.beginPath();v.forEach(function(val,i){var ang=Math.PI*2*i/6-Math.PI/2,r=Math.min(1,val)*140;var px=320+Math.cos(ang)*r,py=210+Math.sin(ang)*r;i?rx.lineTo(px,py):rx.moveTo(px,py)});rx.closePath();rx.fillStyle=k?'rgba(255,107,107,.35)':'rgba(77,163,255,.45)';rx.fill();rx.strokeStyle=k?'#ff6b6b':'#4da3ff';rx.lineWidth=3;rx.stroke()});
+rx.textAlign='left';rx.fillStyle='#4da3ff';rx.fillText('■ YOU',20,36);rx.fillStyle='#ff6b6b';rx.fillText('■ 相手',130,36);
+}}catch(e){}
   try{var h=JSON.parse(localStorage.getItem('blind_history')||'[]');h.unshift({d:new Date().toLocaleDateString(),r:document.getElementById('result').innerText.includes('YOU WIN')?'WIN':document.getElementById('result').innerText.includes('YOU LOSE')?'LOSE':'DRAW'});localStorage.setItem('blind_history',JSON.stringify(h.slice(0,20)))}catch(e){}
  },300);
 }
@@ -523,23 +530,23 @@ window.makeShareImage=function(){
  var pit=ps.filter(function(p){return group(p)==='投手'});
  var ranks={S:0,A:0,B:0,C:0};t.roster.forEach(function(p){ranks[p[4]]++});
  var c=document.createElement('canvas');c.width=1080;c.height=1980;var x=c.getContext('2d');
- var g=x.createLinearGradient(0,0,0,1600);g.addColorStop(0,'#1a1608');g.addColorStop(.35,'#0b0e14');g.addColorStop(1,'#05070c');
+ var g=x.createLinearGradient(0,0,0,1600);g.addColorStop(0,'#0a1830');g.addColorStop(.35,'#0b0e14');g.addColorStop(1,'#05070c');
  x.fillStyle=g;x.fillRect(0,0,1080,1980);
- x.fillStyle='#e8b93e';x.font='700 32px sans-serif';x.fillText('B L I N D  D R A F T',60,75);
+ x.fillStyle='#4da3ff';x.font='700 32px sans-serif';x.fillText('B L I N D  D R A F T',60,75);
  x.fillStyle='#fff';x.font='italic 900 96px "Arial Narrow",sans-serif';x.fillText('DRAFT',60,175);
- x.fillStyle='#e8b93e';x.fillText('RESULT',420,175);
+ x.fillStyle='#4da3ff';x.fillText('RESULT',420,175);
  x.fillStyle='#fff';x.font='700 46px sans-serif';x.fillText('★ YOU',60,250);
  x.fillStyle='#9fb3c8';x.font='28px sans-serif';x.textAlign='right';
  x.fillText('S '+ranks.S+'  A '+ranks.A+'  B '+ranks.B+'  C '+ranks.C,1020,225);
  x.fillText(t.roster.length+' PLAYERS',1020,262);x.textAlign='left';
- x.strokeStyle='#e8b93e';x.lineWidth=2;x.beginPath();x.moveTo(60,285);x.lineTo(1020,285);x.stroke();
- function head(txt,xx,yy){x.fillStyle='#e8b93e';x.fillRect(xx,yy-26,5,32);x.fillStyle='#fff';x.font='700 34px sans-serif';x.fillText(txt,xx+18,yy)}
+ x.strokeStyle='#4da3ff';x.lineWidth=2;x.beginPath();x.moveTo(60,285);x.lineTo(1020,285);x.stroke();
+ function head(txt,xx,yy){x.fillStyle='#4da3ff';x.fillRect(xx,yy-26,5,32);x.fillStyle='#fff';x.font='700 34px sans-serif';x.fillText(txt,xx+18,yy)}
  function row(label,p,xx,yy,w,idx){yy=yy+4;
    if((idx||0)%2===0){x.fillStyle='rgba(255,255,255,.05)';x.fillRect(xx-8,yy-38,w,56)}
    x.fillStyle='#9fb3c8';x.font='26px sans-serif';x.fillText(label,xx,yy);
    x.fillStyle='#fff';x.font='700 31px sans-serif';x.fillText(p[0],xx+62,yy+1);
    var nw=x.measureText(p[0]).width;
-   x.fillStyle=p[4]==='S'?'#e8b93e':p[4]==='A'?'#ff6b6b':'#5b8cff';x.font='700 26px sans-serif';x.fillText(p[4],xx+72+nw,yy+1);
+   x.fillStyle=p[4]==='S'?'#4da3ff':p[4]==='A'?'#ff6b6b':'#5b8cff';x.font='700 26px sans-serif';x.fillText(p[4],xx+72+nw,yy+1);
    x.fillStyle='#8a97a8';x.font='23px sans-serif';x.textAlign='right';x.fillText(p[1].replace('ソフトバンク','SB').replace('オリックス','オリ')+'・'+posLabel(p).split('・')[0],xx+w-16,yy);x.textAlign='left';
  }
  head('スタメン',60,345);head('先発ローテ',560,345);
@@ -552,14 +559,14 @@ window.makeShareImage=function(){
  x.font='29px sans-serif';var y=1305;
  ['投手','捕手','内野手','外野手'].forEach(function(gr){
    var names=t.roster.filter(function(p){return group(p)===gr}).map(function(p){return p[0]});
-   x.fillStyle='#e8b93e';x.font='700 29px sans-serif';x.fillText(gr,60,y);
+   x.fillStyle='#4da3ff';x.font='700 29px sans-serif';x.fillText(gr,60,y);
    x.fillStyle='#e8edf5';x.font='700 29px sans-serif';
    var line='',yy=y;
    names.forEach(function(n){if(x.measureText(line+n).width>800){x.fillText(line,170,yy);yy+=46;line=''}line+=n+'　'});
    if(line)x.fillText(line,170,yy);
    y=yy+58;
  });
- x.strokeStyle='#e8b93e';x.beginPath();x.moveTo(60,1880);x.lineTo(1020,1880);x.stroke();
+ x.strokeStyle='#4da3ff';x.beginPath();x.moveTo(60,1880);x.lineTo(1020,1880);x.stroke();
  x.fillStyle='#8a97a8';x.font='25px sans-serif';x.fillText('BLIND DRAFT 1 VS 1',60,1930);
  x.textAlign='right';x.fillText('DRAFT RESULT',1020,1930);x.textAlign='left';
  var img=new Image();img.src=c.toDataURL('image/png');img.style.width='100%';img.style.borderRadius='12px';
