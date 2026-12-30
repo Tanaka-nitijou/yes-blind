@@ -387,7 +387,7 @@ function render(){
  $('progbar').style.width=(state.idx/72*100)+'%';
  $('side-my').innerHTML='<h2>YOU 自チーム</h2>'+rosterHTML(me);
  $('side-op').innerHTML='<h2>RIVAL 相手チーム</h2>'+rosterHTML(op);
- $('tab-body').innerHTML=tab==='log'?state.log.map(function(x){return '<div class="roster-row" data-name="'+p[0]+'" style="cursor:pointer">'+x+'</div>'}).join(''):rosterHTML(tab==='my'?me:op);
+ $('tab-body').innerHTML=tab==='log'?state.log.map(function(x){var m=x.match(/^(?:あなたが|相手が) (.+?)（[^）]*）を獲得$/)||x.match(/^(.+?)（[^）]*）は両者見送り$/);return m?'<div class="roster-row" data-name="'+m[1]+'" style="cursor:pointer">'+x+'</div>':'<div class="roster-row">'+x+'</div>'}).join(''):rosterHTML(tab==='my'?me:op);
  var p=current(); if(!p)return;
  if(lastIdx!==state.idx){
   lastIdx=state.idx;
@@ -822,7 +822,7 @@ btn.onclick=function(){
  var S=8+Math.floor(Math.random()*11),A=16+Math.floor(Math.random()*15),B=Math.max(10,72-S-A-(4+Math.floor(Math.random()*9))),C=72-S-A-B,pool=[];
  [['S',S],['A',A],['B',B],['C',C]].forEach(function(x){pool=pool.concat(by[x[0]].slice(0,x[1]))});
  pool.sort(function(){return Math.random()-.5});var __on=window.__aucOnline||null;if(__on){pool=__on.pool.map(function(n){return PLAYERS.find(function(x){return x[0]===n})}).filter(Boolean)}
- var idx=0,__b=parseFloat(localStorage.getItem('blind_budget'))||80,budget=[__b,__b],relisted={},bidsLeft=[3,3],bidHist=[[],[]],rosters=[[],[]],high=0,leader=-1,sel=0.5,log=[];
+ var idx=0,__b=parseFloat(localStorage.getItem('blind_budget'))||80,budget=[__b,__b],relisted={},bidsLeft=[3,3],bidHist=[[],[]],rosters=[[],[]],high=0,leader=-1,sel=0.1,log=[],filled=0;
  var wrap=$('game');while(wrap.parentNode&&wrap.parentNode!==document.body)wrap=wrap.parentNode;document.querySelectorAll('body>*').forEach(function(el){if(el!==wrap&&el.tagName!=='SCRIPT')el.style.display='none'});Array.prototype.forEach.call(wrap.children,function(el){if(el.id!=='game')el.style.display='none'});
  $('game').classList.remove('hidden');
  document.querySelector('.prog .muted').textContent='AUCTION';
@@ -838,37 +838,38 @@ btn.onclick=function(){
   var toks=p[8].split(/\s+/).filter(Boolean),pairs=[];toks.forEach(function(t){var m=t.match(/^(.+?)([0-9][0-9.,]*)$/);if(m)pairs.push([m[1],m[2]])});
   var stats=pairs.length>=3?pairs.slice(0,6).map(function(x){return '<div class="stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>'}).join(''):'<div class="muted">'+p[8]+'</div>';
   var lc=leader===0?'#4da3ff':leader===1?'#ff6b6b':'#8b98ad';
-  $('player-card').innerHTML='<div class="ghost">'+(idx+1)+'</div><div class="pfile"><span>DRAFT PROSPECT</span><span>'+String(idx+1).padStart(2,'0')+' / 72</span></div><div>'+posPlateHTML(p,'pos')+'</div><div class="salary">'+high.toFixed(1)+'<small> 億円</small></div><div style="color:'+lc+'">'+(leader<0?'入札者なし':'最高入札者 '+(leader===0?'YOU':'RIVAL')+'　開始価格 '+minBid(p).toFixed(1)+'億円')+'</div><div class="star">総合 ☆ '+p[5]+'</div><div class="abilities">'+ab+'</div>'+(sp?'<h2 style="margin-top:20px">特殊能力</h2><div>'+sp+'</div>':'')+((document.getElementById('setStats')||{}).checked?'<h2 style="margin-top:20px">全盛期成績</h2><div class="stats">'+stats+'</div>':'');
+  $('player-card').innerHTML='<div class="ghost">'+Math.min(idx+1,72)+'</div><div class="pfile"><span>DRAFT PROSPECT</span><span>'+String(Math.min(idx+1,72)).padStart(2,'0')+' / 72</span></div><div>'+posPlateHTML(p,'pos')+'</div><div class="salary">'+high.toFixed(1)+'<small> 億円</small></div><div style="color:'+lc+'">'+(leader<0?'入札者なし':'最高入札者 '+(leader===0?'YOU':'RIVAL')+'　開始価格 '+minBid(p).toFixed(1)+'億円')+'</div><div class="star">総合 ☆ '+p[5]+'</div><div class="abilities">'+ab+'</div>'+(sp?'<h2 style="margin-top:20px">特殊能力</h2><div>'+sp+'</div>':'')+((document.getElementById('setStats')||{}).checked?'<h2 style="margin-top:20px">全盛期成績</h2><div class="stats">'+stats+'</div>':'');
  }
+ function fillRoster(r,used){var targets={'投手':17,'捕手':3,'内野手':9,'外野手':7};var cands=PLAYERS.filter(function(p){return p[4]==='C'&&!used[p[0]+p[1]]}).sort(function(a,b){return b[5]-a[5]});while(r.length<36&&cands.length){var counts={};r.forEach(function(p){counts[group(p)]=(counts[group(p)]||0)+1});var need=Object.keys(targets).sort(function(a,b){return(targets[b]-(counts[b]||0))-(targets[a]-(counts[a]||0))})[0];var i=cands.findIndex(function(p){return group(p)===need});if(i<0)i=0;var p=cands.splice(i,1)[0];used[p[0]+p[1]]=true;r.push(p);filled++}}
  function show(msg){
-  if(idx>=pool.length){$('player-card').innerHTML='<h2>オークション終了</h2><p>YOU '+rosters[0].length+'人 ☆'+rosters[0].reduce(function(a,p){return a+p[5]},0)+' 残り'+budget[0].toFixed(1)+'億</p><p>RIVAL '+rosters[1].length+'人 ☆'+rosters[1].reduce(function(a,p){return a+p[5]},0)+' 残り'+budget[1].toFixed(1)+'億</p>';$('tab-body').innerHTML='<h2>YOU</h2>'+rosterHTML({roster:rosters[0]})+'<h2>RIVAL</h2>'+rosterHTML({roster:rosters[1]});actions.innerHTML='<button id="aucEnd">タイトルに戻る</button>';$('aucEnd').onclick=function(){location.reload()};return}
+  if(idx>=pool.length||(rosters[0].length>=36&&rosters[1].length>=36)){if(!filled){var used={};rosters.forEach(function(r){r.forEach(function(p){used[p[0]+p[1]]=true})});rosters.forEach(function(r){fillRoster(r,used)});if(!filled)filled=-1}$('progress').textContent=72;$('progbar').style.width='100%';$('my-count').textContent=rosters[0].length;$('op-count').textContent=rosters[1].length;$('my-money').textContent=budget[0].toFixed(1);$('op-money').textContent=budget[1].toFixed(1);$('player-card').innerHTML='<h2>オークション終了</h2>'+(filled>0?'<p class="muted">不足分はCランク選手で自動補充しました</p>':'')+'<p>YOU '+rosters[0].length+'人 ☆'+rosters[0].reduce(function(a,p){return a+p[5]},0)+' 残り'+budget[0].toFixed(1)+'億</p><p>RIVAL '+rosters[1].length+'人 ☆'+rosters[1].reduce(function(a,p){return a+p[5]},0)+' 残り'+budget[1].toFixed(1)+'億</p>';$('tab-body').innerHTML='<h2>YOU</h2>'+rosterHTML({roster:rosters[0]})+'<h2>RIVAL</h2>'+rosterHTML({roster:rosters[1]});actions.innerHTML='<button id="aucEnd">タイトルに戻る</button>';$('aucEnd').onclick=function(){location.reload()};return}
   var p=pool[idx];if(high===0){high=minBid(p);leader=-1}
   $('my-money').textContent=budget[0].toFixed(1);$('op-money').textContent=budget[1].toFixed(1);
   $('my-count').textContent=rosters[0].length;$('op-count').textContent=rosters[1].length;
   $('my-gauge').style.width=budget[0]/__b*100+'%';$('op-gauge').style.width=budget[1]/__b*100+'%';
-  $('progress').textContent=idx+1;$('progbar').style.width=(idx/72*100)+'%';
+  $('progress').textContent=Math.min(idx+1,72);$('progbar').style.width=Math.min(100,idx/72*100)+'%';
   var pc={投手:0,捕手:0,内野手:0,外野手:0};rosters[0].forEach(function(x){pc[group(x)]++});
   var el=$('posCounts');if(el){el.style.display='block';el.textContent='投'+pc.投手+' 捕'+pc.捕手+' 内'+pc.内野手+' 外'+pc.外野手}
   $('side-my').innerHTML='<h2>YOU 自チーム</h2>'+rosterHTML({roster:rosters[0]});
   $('side-op').innerHTML='<h2>RIVAL 相手チーム</h2>'+rosterHTML({roster:rosters[1]});
   $('tab-body').innerHTML=rosterHTML({roster:rosters[0]});
   card(p);$('status').textContent=msg||'';
-  var bidAmt=Math.round((high+sel)*10)/10;
-  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+(function(){var m=Math.max(.5,Math.round(high*.1*10)/10);return [m,m*2,m*4,m*10].map(function(x){return Math.round(x*10)/10})})().map(function(d){return '<button data-sel="'+d+'" '+(high+d>budget[0]?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+((bidAmt>budget[0]||(!window.__sealed&&bidsLeft[0]<=0))?'disabled':'')+'>入札する（残り'+bidsLeft[0]+'回）<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small></button>';
+  var bidAmt=Math.round((leader<0?sel:high+sel)*10)/10;
+  actions.innerHTML='<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+(function(){var m=Math.max(.1,Math.round(high*.1*10)/10);return [m,m*2,m*4,m*10].map(function(x){return Math.round(x*10)/10})})().map(function(d){return '<button data-sel="'+d+'" '+(((leader<0?d:high+d)>budget[0]||rosters[0].length>=36)?'disabled':'')+' style="min-height:44px;border:0;border-radius:10px;font-weight:800;background:'+(sel===d?'var(--blue)':'#232936')+';color:#fff">＋'+d+'億</button>'}).join('')+'</div><button id="pass">降りる<small style="display:block;font-size:.7rem">PASS</small></button><button id="take" '+((bidAmt>budget[0]||rosters[0].length>=36||(!window.__sealed&&bidsLeft[0]<=0))?'disabled':'')+'>'+(rosters[0].length>=36?'36人獲得済み<small>入札できません</small>':'入札する（残り'+bidsLeft[0]+'回）<small>BID　'+bidAmt.toFixed(1)+'億円・落札後の残り '+(budget[0]-bidAmt).toFixed(1)+'億</small>')+'</button>';
   actions.querySelectorAll('[data-sel]').forEach(function(b){b.onclick=function(){sel=parseFloat(b.dataset.sel);show(msg)}});
   $('pass').onclick=function(){if(__on){__on.conn.send({t:'pass'});award(leader===__on.my?leader:(leader<0?-1:leader))}else award(leader)};
-  $('take').onclick=function(){if(window.__sealed&&__on){__on.conn.send({t:'sealed',v:bidAmt});window.__mySealed=bidAmt;show('入札しました。相手を待っています');return}if(window.__sealed){var p=pool[idx],cb=Math.round(cpuMax(p)*10)/10;bidHist[0].push(bidAmt);bidHist[1].push(cb);high=Math.max(bidAmt,cb);award(bidAmt>=cb?0:1);return}if(__on){if(bidsLeft[0]<=0){show('入札回数がありません');return}bidsLeft[0]--;bidHist[0].push(bidAmt);high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
+  $('take').onclick=function(){if(rosters[0].length>=36){show('36人獲得済みのため入札できません');return}if(window.__sealed&&__on){__on.conn.send({t:'sealed',v:bidAmt});window.__mySealed=bidAmt;show('入札しました。相手を待っています');return}if(window.__sealed){var p=pool[idx],cb=Math.round(cpuMax(p)*10)/10;bidHist[0].push(bidAmt);bidHist[1].push(cb);high=Math.max(bidAmt,cb);award(bidAmt>=cb?0:1);return}if(__on){if(bidsLeft[0]<=0){show('入札回数がありません');return}bidsLeft[0]--;bidHist[__on.my].push(bidAmt);high=bidAmt;leader=__on.my;__on.conn.send({t:'bid',v:bidAmt});show('入札しました')}else bid(bidAmt)};
  }
- function bid(v){if(bidsLeft[0]<=0){show('入札回数がありません');return}high=v;leader=0;bidsLeft[0]--;bidHist[0].push(v);var p=pool[idx],cm=cpuMax(p);
+ function bid(v){if(rosters[0].length>=36){show('36人獲得済みのため入札できません');return}if(bidsLeft[0]<=0){show('入札回数がありません');return}high=v;leader=0;bidsLeft[0]--;bidHist[0].push(v);var p=pool[idx],cm=cpuMax(p);
   if(cm>high&&rosters[1].length<36&&bidsLeft[1]>0){high=Math.min(Math.round((high+[0.1,0.3,0.5,1][Math.floor(Math.random()*4)])*10)/10,Math.round(cm*10)/10);leader=1;bidsLeft[1]--;bidHist[1].push(high);show('RIVALが上回りました')}
   else award(0)}
  function award(w){var p=pool[idx],start=minBid(p);
-  var __second=bidHist[1-w]&&bidHist[1-w].length?Math.max.apply(null,bidHist[1-w]):start;var __pay=w>=0?Math.min(high,Math.round((__second+0.1)*10)/10):high;if(w>=0&&rosters[w].length<36&&budget[w]>=__pay){rosters[w].push(p);budget[w]=Math.round((budget[w]-__pay)*10)/10;high=__pay;log.push(p[0]+' 開始'+start.toFixed(1)+'億→落札'+high.toFixed(1)+'億 '+(w===0?'YOU':'RIVAL'))}
-  var msg=w===0?'落札！ '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円':w===1?'RIVAL落札 '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円':'流札 '+p[0];
-  if(w<0&&!relisted[p[0]]){relisted[p[0]]=1;pool.push(p)}idx++;high=0;leader=-1;bidsLeft=[3,3];bidHist=[[],[]];
-  if(idx<72&&Math.random()<.7&&rosters[1].length<36){high=minBid(pool[idx]);leader=1}
+  var __second=bidHist[1-w]&&bidHist[1-w].length?Math.max.apply(null,bidHist[1-w]):0;var __pay=w>=0?Math.min(high,Math.round((__second+0.1)*10)/10):high;var __enrolled=false;if(w>=0&&rosters[w].length<36&&budget[w]>=__pay){rosters[w].push(p);budget[w]=Math.round((budget[w]-__pay)*10)/10;high=__pay;__enrolled=true;log.push(p[0]+' 開始'+start.toFixed(1)+'億→落札'+high.toFixed(1)+'億 '+(w===0?'YOU':'RIVAL'))}
+  var msg=w<0?'流札 '+p[0]:!__enrolled?(w===0?'獲得できませんでした（36人到達または予算不足） ':'RIVALは獲得できませんでした（36人到達または予算不足） ')+p[0]+'（'+p[1]+'）':w===0?'落札！ '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円':'RIVAL落札 '+p[0]+'（'+p[1]+'） '+high.toFixed(1)+'億円';
+  if(w<0&&!relisted[p[0]]){relisted[p[0]]=1;pool.push(p)}idx++;high=0;leader=-1;sel=0.1;bidsLeft=[3,3];bidHist=[[],[]];
+  if(idx<pool.length&&idx<72&&!__on&&!window.__sealed&&Math.random()<.7&&rosters[1].length<36){high=minBid(pool[idx]);leader=1;bidHist[1].push(high)}
   show(msg)}
- if(__on){__on.onBid=function(v){high=v;leader=1-__on.my;show('相手が入札しました')};__on.onPass=function(){award(leader)};__on.onSealed=function(v){if(window.__mySealed==null){window.__opSealed=v;return}bidHist[__on.my].push(window.__mySealed);bidHist[1-__on.my].push(v);high=Math.max(window.__mySealed,v);var w=window.__mySealed>=v?__on.my:1-__on.my;window.__mySealed=null;award(w)}}show('');
+ if(__on){__on.onBid=function(v){high=v;leader=1-__on.my;bidHist[1-__on.my].push(v);show('相手が入札しました')};__on.onPass=function(){award(leader)};__on.onSealed=function(v){if(window.__mySealed==null){window.__opSealed=v;return}bidHist[__on.my].push(window.__mySealed);bidHist[1-__on.my].push(v);high=Math.max(window.__mySealed,v);var w=window.__mySealed>=v?__on.my:1-__on.my;window.__mySealed=null;award(w)}}show('');
 };
 })();
 </script>
